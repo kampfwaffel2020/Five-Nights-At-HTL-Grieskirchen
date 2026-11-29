@@ -24,6 +24,7 @@ public class OfficeController : MonoBehaviour
     #region State
     public bool isDoorClosed;
     public bool isLightOn;
+    public bool isPowerLocked;
     #endregion
 
     #region Unity Lifecycle
@@ -39,7 +40,7 @@ public class OfficeController : MonoBehaviour
 
     private void Update()
     {
-        bool canUseLight = screenManager == null || screenManager.IsInOffice;
+        bool canUseLight = !isPowerLocked && (screenManager == null || screenManager.IsInOffice);
         bool lightPressed = false;
 
         if (canUseLight)
@@ -65,10 +66,23 @@ public class OfficeController : MonoBehaviour
     #region Actions
     public void ToggleDoor()
     {
+        if (isPowerLocked) return;
         if (screenManager != null && !screenManager.IsInOffice) return;
 
         isDoorClosed = !isDoorClosed;
         UpdateOfficeVisual();
+    }
+
+    public void SetPowerLocked(bool locked)
+    {
+        isPowerLocked = locked;
+
+        if (isPowerLocked)
+        {
+            isDoorClosed = false;
+            isLightOn = false;
+            UpdateOfficeVisual();
+        }
     }
 
     private IEnumerator ShowLightHint()

@@ -20,6 +20,8 @@ public class CameraSystem : MonoBehaviour
     public Image camFeedImage;
     public TMP_Text camNameText;
     public CamStaticBars staticBars;
+    public GameObject nscsRechargeGroup;
+    public string nscsCamName = "NSCS-Raum";
     public CameraEntry[] cameras;
     #endregion
 
@@ -90,6 +92,12 @@ public class CameraSystem : MonoBehaviour
         if (camNameText != null)
         {
             camNameText.text = activeCam.camName;
+        }
+
+        if (nscsRechargeGroup != null)
+        {
+            bool isNSCS = string.Equals(activeCam.camName, nscsCamName, StringComparison.OrdinalIgnoreCase);
+            nscsRechargeGroup.SetActive(isNSCS);
         }
 
         for (int i = 0; i < cameras.Length; i++)
