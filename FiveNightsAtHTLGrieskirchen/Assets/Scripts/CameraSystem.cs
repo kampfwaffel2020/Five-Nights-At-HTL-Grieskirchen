@@ -34,6 +34,7 @@ public class CameraSystem : MonoBehaviour
 
     #region State
     public int currentCamIndex;
+    private bool isBlackout;
     #endregion
 
     #region Unity Lifecycle
@@ -53,6 +54,12 @@ public class CameraSystem : MonoBehaviour
     #endregion
 
     #region Actions
+    public void SetBlackoutState(bool blackout)
+    {
+        isBlackout = blackout;
+        UpdateNSCSRechargeVisibility();
+    }
+
     public void OnMonitorOpened()
     {
         if (cameras == null || cameras.Length == 0) return;
@@ -80,6 +87,21 @@ public class CameraSystem : MonoBehaviour
         }
     }
 
+    private void UpdateNSCSRechargeVisibility()
+    {
+        if (nscsRechargeGroup == null) return;
+
+        if (isBlackout || cameras == null || cameras.Length == 0)
+        {
+            nscsRechargeGroup.SetActive(false);
+            return;
+        }
+
+        currentCamIndex = Mathf.Clamp(currentCamIndex, 0, cameras.Length - 1);
+        bool isNSCS = string.Equals(cameras[currentCamIndex].camName, nscsCamName, StringComparison.OrdinalIgnoreCase);
+        nscsRechargeGroup.SetActive(isNSCS);
+    }
+
     private void ApplyCameraVisuals()
     {
         CameraEntry activeCam = cameras[currentCamIndex];
@@ -94,11 +116,7 @@ public class CameraSystem : MonoBehaviour
             camNameText.text = activeCam.camName;
         }
 
-        if (nscsRechargeGroup != null)
-        {
-            bool isNSCS = string.Equals(activeCam.camName, nscsCamName, StringComparison.OrdinalIgnoreCase);
-            nscsRechargeGroup.SetActive(isNSCS);
-        }
+        UpdateNSCSRechargeVisibility();
 
         for (int i = 0; i < cameras.Length; i++)
         {

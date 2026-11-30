@@ -15,17 +15,24 @@ public class NSCSRechargeButton : MonoBehaviour, IPointerDownHandler, IPointerUp
     public Sprite activeButtonSprite;
     public Color inactiveButtonColor = new Color(0.75f, 0.75f, 0.75f, 1f);
     public Color activeButtonColor = new Color(0.45f, 1f, 0.45f, 1f);
+    public Color struggleButtonTint = new Color(1f, 0.55f, 0.25f, 1f);
     public Sprite[] circleSprites;
     #endregion
 
     #region Settings
     public float rechargeRatePerSecond = 10f;
+    public int struggleStartLevel = 3;
+    public float level3RechargeMultiplier = 0.25f;
+    public float level4PlusRechargeMultiplier = 0.1f;
+    public float struggleFlickerSpeed = 14f;
     public float hideCircleThresholdMB = 3f;
     public int circleSteps = 21;
     #endregion
 
     #region State
+    public float currentEffectiveRechargeRate;
     private bool isHolding;
+    private bool isStruggling;
     #endregion
 
     #region Unity Lifecycle
@@ -45,6 +52,8 @@ public class NSCSRechargeButton : MonoBehaviour, IPointerDownHandler, IPointerUp
     private void OnEnable()
     {
         isHolding = false;
+        isStruggling = false;
+        currentEffectiveRechargeRate = 0f;
         UpdateButtonVisual();
         UpdateCircleVisual();
     }
@@ -52,6 +61,8 @@ public class NSCSRechargeButton : MonoBehaviour, IPointerDownHandler, IPointerUp
     private void OnDisable()
     {
         isHolding = false;
+        isStruggling = false;
+        currentEffectiveRechargeRate = 0f;
         UpdateButtonVisual();
     }
 
@@ -64,12 +75,25 @@ public class NSCSRechargeButton : MonoBehaviour, IPointerDownHandler, IPointerUp
             if (isHolding)
             {
                 isHolding = false;
+                isStruggling = false;
+                currentEffectiveRechargeRate = 0f;
                 UpdateButtonVisual();
             }
         }
         else if (isHolding)
         {
-            nightManager.RechargeData(rechargeRatePerSecond * Time.deltaTime, false);
+            int level = nightManager.rawTrafficLevel;
+            float multiplier = GetRechargeMultiplier(level);
+            isStruggling = level >= struggleStartLevel;
+            currentEffectiveRechargeRate = rechargeRatePerSecond * multiplier;
+
+            nightManager.RechargeData(currentEffectiveRechargeRate * Time.deltaTime, false);
+            UpdateButtonVisual();
+        }
+        else
+        {
+            isStruggling = false;
+            currentEffectiveRechargeRate = 0f;
         }
 
         UpdateCircleVisual();
@@ -82,6 +106,7 @@ public class NSCSRechargeButton : MonoBehaviour, IPointerDownHandler, IPointerUp
         if (nightManager == null || nightManager.isOutOfData || !nightManager.isNightRunning) return;
 
         isHolding = true;
+        isStruggling = nightManager.rawTrafficLevel >= struggleStartLevel;
         UpdateButtonVisual();
     }
 
@@ -90,6 +115,8 @@ public class NSCSRechargeButton : MonoBehaviour, IPointerDownHandler, IPointerUp
         if (!isHolding) return;
 
         isHolding = false;
+        isStruggling = false;
+        currentEffectiveRechargeRate = 0f;
         UpdateButtonVisual();
     }
 
@@ -98,11 +125,28 @@ public class NSCSRechargeButton : MonoBehaviour, IPointerDownHandler, IPointerUp
         if (!isHolding) return;
 
         isHolding = false;
+        isStruggling = false;
+        currentEffectiveRechargeRate = 0f;
         UpdateButtonVisual();
     }
     #endregion
 
-    #region Visual Updates
+    #region Helpers & Visuals
+    private float GetRechargeMultiplier(int trafficLevel)
+    {
+        if (trafficLevel < struggleStartLevel)
+        {
+            return 1f;
+        }
+
+        if (trafficLevel == struggleStartLevel)
+        {
+            return level3RechargeMultiplier;
+        }
+
+        return level4PlusRechargeMultiplier;
+    }
+
     private void UpdateButtonVisual()
     {
         if (buttonImage == null) return;
@@ -110,11 +154,28 @@ public class NSCSRechargeButton : MonoBehaviour, IPointerDownHandler, IPointerUp
         if (activeButtonSprite != null && inactiveButtonSprite != null)
         {
             buttonImage.sprite = isHolding ? activeButtonSprite : inactiveButtonSprite;
-            buttonImage.color = Color.white;
+
+            if (isHolding && isStruggling)
+            {
+                float t = Mathf.PingPong(Time.time * struggleFlickerSpeed, 1f);
+                buttonImage.color = Color.Lerp(Color.white, struggleButtonTint, t);
+            }
+            else
+            {
+                buttonImage.color = Color.white;
+            }
         }
         else
         {
-            buttonImage.color = isHolding ? activeButtonColor : inactiveButtonColor;
+            if (isHolding && isStruggling)
+            {
+                float t = Mathf.PingPong(Time.time * struggleFlickerSpeed, 1f);
+                buttonImage.color = Color.Lerp(activeButtonColor, struggleButtonTint, t);
+            }
+            else
+            {
+                buttonImage.color = isHolding ? activeButtonColor : inactiveButtonColor;
+            }
         }
     }
 

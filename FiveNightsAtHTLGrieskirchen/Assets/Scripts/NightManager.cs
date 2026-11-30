@@ -7,6 +7,7 @@ public class NightManager : MonoBehaviour
     #region External References
     public OfficeController officeController;
     public ScreenManager screenManager;
+    public CameraSystem cameraSystem;
     public WinScreenController winScreenController;
     #endregion
 
@@ -40,6 +41,7 @@ public class NightManager : MonoBehaviour
     public GameObject lowDataWarningIcon;
     public GameObject blackoutOverlay;
     public GameObject camBlackoutOverlay;
+    public GameObject visualBlackoutImage;
     #endregion
 
     #region Active Tool HUD
@@ -71,6 +73,7 @@ public class NightManager : MonoBehaviour
     public int currentHour;
     public int rawTrafficLevel = 1;
     public int currentTrafficLevel = 1;
+    public float currentDrainPerSecond;
     public float elapsedNightSeconds;
     public bool isNightRunning = true;
     public bool isOutOfData;
@@ -88,6 +91,16 @@ public class NightManager : MonoBehaviour
         if (officeController == null)
         {
             officeController = FindFirstObjectByType<OfficeController>();
+        }
+
+        if (screenManager == null)
+        {
+            screenManager = FindFirstObjectByType<ScreenManager>();
+        }
+
+        if (cameraSystem == null)
+        {
+            cameraSystem = FindFirstObjectByType<CameraSystem>(FindObjectsInactive.Include);
         }
     }
 
@@ -239,6 +252,7 @@ public class NightManager : MonoBehaviour
                 drain *= doorDrainMultiplier;
             }
 
+            currentDrainPerSecond = drain;
             currentDataMB = Mathf.Max(0f, currentDataMB - drain * Time.deltaTime);
 
             if (!isHableTriggered && currentDataMB < hableTriggerThreshold)
@@ -250,6 +264,10 @@ public class NightManager : MonoBehaviour
             {
                 TriggerDataOutage();
             }
+        }
+        else
+        {
+            currentDrainPerSecond = 0f;
         }
 
         UpdateDataVisual();
@@ -286,7 +304,7 @@ public class NightManager : MonoBehaviour
     {
         if (lowDataWarningIcon == null) return;
 
-        bool shouldWarn = currentDataMB <= lowDataWarningThreshold;
+        bool shouldWarn = !isOutOfData && currentDataMB > 0f && currentDataMB <= lowDataWarningThreshold;
 
         if (!shouldWarn)
         {
@@ -334,9 +352,19 @@ public class NightManager : MonoBehaviour
             camBlackoutOverlay.SetActive(isOutOfData);
         }
 
+        if (visualBlackoutImage != null)
+        {
+            visualBlackoutImage.SetActive(isOutOfData);
+        }
+
         if (officeController != null)
         {
             officeController.SetPowerLocked(isOutOfData);
+        }
+
+        if (cameraSystem != null)
+        {
+            cameraSystem.SetBlackoutState(isOutOfData);
         }
     }
     #endregion
