@@ -73,9 +73,22 @@ public class CameraSystem : MonoBehaviour
         }
     }
 
+    public void StepCamera(int delta)
+    {
+        if (isBlackout || cameras == null || cameras.Length == 0) return;
+
+        int nextIndex = (currentCamIndex + delta) % cameras.Length;
+        if (nextIndex < 0)
+        {
+            nextIndex += cameras.Length;
+        }
+
+        SelectCamera(nextIndex);
+    }
+
     public void SelectCamera(int index)
     {
-        if (cameras == null || index < 0 || index >= cameras.Length) return;
+        if (isBlackout || cameras == null || index < 0 || index >= cameras.Length) return;
         if (index == currentCamIndex) return;
 
         currentCamIndex = index;
